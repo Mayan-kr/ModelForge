@@ -137,3 +137,20 @@ export function kvProjectionDim(cfg: ModelConfig): number {
   const dHead = Math.floor(cfg.hiddenSize / cfg.numAttentionHeads);
   return cfg.numKeyValueHeads * dHead;
 }
+
+/**
+ * Bias-vector parameters across the attention and MLP linear layers.
+ *
+ * Zero when `useBias` is false. Excludes normalization params — RMSNorm has
+ * no bias at all, and LayerNorm's bias is already folded into the 'norm'
+ * group rather than double-counted here.
+ */
+export function computeBiasParams(cfg: ModelConfig): number {
+  if (!cfg.useBias) return 0;
+  const h = cfg.hiddenSize;
+  const dff = cfg.intermediateSize;
+  const dKV = kvProjectionDim(cfg);
+  const attnBias = h + dKV + dKV + h; // Q, K, V, O
+  const mlpBias = cfg.ffnKind === 'swiglu' ? 2 * dff + h : dff + h;
+  return cfg.numLayers * (attnBias + mlpBias);
+}

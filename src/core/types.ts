@@ -135,5 +135,7 @@ export interface GPU {
   fp16TFLOPs: number;
   /** Approximate cloud rental price in USD/hour (spot-ish, for estimates). */
   usdPerHour: number;
+  /** Board power draw under sustained load, in Watts (vendor-published TDP). */
+  tdpWatts: number;
   tier: 'consumer' | 'prosumer' | 'datacenter';
 }

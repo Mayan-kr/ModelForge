@@ -1,8 +1,8 @@
-import type { ModelConfig } from './types';
+import type { GPU, ModelConfig } from './types';
 import { computeParams } from './params';
 
 /**
- * FLOPs and training-time estimation.
+ * FLOPs, training-time, energy and cost estimation.
  *
  * The workhorse approximation (Kaplan et al. / the "6N" rule):
  *
@@ -29,8 +29,13 @@ export interface FlopsInput {
 export interface FlopsBreakdown {
   /** N used in the 2N rule: parameters that participate in matmuls. */
   matmulParams: number;
+  /** Forward-pass FLOPs for one token (matmuls + attention). */
   forwardFlopsPerToken: number;
+  /** The attention QKᵀ/softmax·V slice of the forward pass (scales with sequence length). */
   attentionFlopsPerToken: number;
+  /** Backward-pass FLOPs for one token — approximated as 2× the forward pass. */
+  backwardFlopsPerToken: number;
+  /** forward + backward, per token. */
   trainFlopsPerToken: number;
   /** FLOPs for one training step (batch · seq tokens). */
   trainFlopsPerStep: number;
@@ -48,25 +53,27 @@ export function computeFlops(input: FlopsInput): FlopsBreakdown {
   // untied, the output head *is* a matmul and stays counted.
   const matmulParams = params.total - params.byGroup.embedding - params.byGroup.position;
 
-  const forwardFlopsPerToken = 2 * matmulParams;
+  const matmulFlopsPerToken = 2 * matmulParams;
 
   // Attention QKᵀ and (softmax)·V both cost ~2 · L · s · d_head · n_head per
   // token = 2 · L · s · h. Combined ≈ 4 · L · s · h per token.
   const attentionFlopsPerToken = 4 * cfg.numLayers * s * cfg.hiddenSize;
 
-  const forwardTotalPerToken = forwardFlopsPerToken + attentionFlopsPerToken;
-  // Training = forward + backward ≈ 3× forward.
-  const trainFlopsPerToken = 3 * forwardTotalPerToken;
+  const forwardFlopsPerToken = matmulFlopsPerToken + attentionFlopsPerToken;
+  // Backward pass ≈ 2× the forward pass (one pass for dL/dx, one for dL/dW).
+  const backwardFlopsPerToken = 2 * forwardFlopsPerToken;
+  const trainFlopsPerToken = forwardFlopsPerToken + backwardFlopsPerToken;
 
   const tokensPerStep = s * b;
   const trainFlopsPerStep = trainFlopsPerToken * tokensPerStep;
   const totalTrainFlops = trainFlopsPerToken * datasetTokens * epochs;
-  const inferenceFlopsPerSequence = forwardTotalPerToken * s;
+  const inferenceFlopsPerSequence = forwardFlopsPerToken * s;
 
   return {
     matmulParams,
     forwardFlopsPerToken,
     attentionFlopsPerToken,
+    backwardFlopsPerToken,
     trainFlopsPerToken,
     trainFlopsPerStep,
     totalTrainFlops,
@@ -88,4 +95,19 @@ export function estimateTrainingHours(
 ): number {
   const effectiveFlopsPerSec = peakTFLOPs * 1e12 * utilization;
   return totalFlops / effectiveFlopsPerSec / 3600;
+}
+
+/** Energy drawn by the GPU over the training run, in kWh — board TDP × hours. */
+export function estimateEnergyKWh(hours: number, gpu: GPU): number {
+  return (gpu.tdpWatts / 1000) * hours;
+}
+
+/** Electricity cost for the run at a given rate (USD per kWh; ~$0.15 is a common US average). */
+export function estimateEnergyCostUSD(hours: number, gpu: GPU, usdPerKWh = 0.15): number {
+  return estimateEnergyKWh(hours, gpu) * usdPerKWh;
+}
+
+/** Cloud rental cost for the run at the GPU's listed hourly rate. */
+export function estimateCloudCostUSD(hours: number, gpu: GPU): number {
+  return hours * gpu.usdPerHour;
 }

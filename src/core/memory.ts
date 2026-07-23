@@ -83,6 +83,25 @@ export interface MemoryBreakdown {
   trainablePercent: number;
 }
 
+/**
+ * Size of the artifact you'd actually distribute after training.
+ *
+ * Full fine-tuning ships the entire model. Every PEFT method here ships only
+ * the adapter delta — the base model is assumed already deployed — so this
+ * is `trainableParams · bytesPerParam(precision)`.
+ */
+export function deploymentBytes(
+  cfg: ModelConfig,
+  method: FineTuneMethod,
+  lora: LoRAConfig,
+  precision: Precision = 'fp16',
+): number {
+  const totalParams = computeParams(cfg).total;
+  const trainable = trainableParamCount(cfg, method, lora);
+  const params = method === 'full' ? totalParams : trainable;
+  return params * bytesPerParam(precision);
+}
+
 /** Trainable-parameter count for each fine-tuning method. */
 export function trainableParamCount(
   cfg: ModelConfig,

@@ -28,15 +28,20 @@ It's built to answer questions like:
 
 ## ✨ Live modules
 
-This build ships **three fully-interactive flagship modules** on top of a complete, tested
-calculation engine. The remaining modules are declared in the information architecture and share
-the same core library.
+This build ships **eight fully-interactive modules** on top of a complete, tested calculation
+engine. The remaining modules are declared in the information architecture and share the same
+core library.
 
 | Module | What it does |
 | ------ | ------------ |
 | **1 · Transformer Visualizer** | Walk the decoder stack block-by-block. Click any block for its tensor shapes, parameter count, per-token FLOPs and activation memory. |
+| **2 · Parameter Explorer** | Donut + bar breakdown of every parameter group; drill into the individual Q/K/V/O and MLP matrix shapes. |
 | **3 · LoRA Visualizer** | Animated `W + B·A` decomposition. Tune rank, alpha, dropout and target modules; watch the trainable footprint and memory savings update live. |
+| **4 · Fine-Tuning Compare** | Full FT vs LoRA vs QLoRA vs AdaLoRA vs IA³ vs prefix/prompt tuning — trainable params and GPU memory computed live, speed/accuracy/complexity as literature-grounded trends. |
 | **5 · Memory Calculator** | Decompose VRAM into weights, gradients, optimizer states, activations and KV cache. Toggle precision, optimizer, gradient checkpointing & FlashAttention, and check whether it fits a chosen GPU. |
+| **6 · GPU Estimator** | Sweep the whole GPU database (RTX 3060 → H100 → MI300X) against your scenario: can it train, can it infer, max batch, max context, decode throughput. |
+| **7 · FLOPs & Cost Calculator** | Forward/backward/training FLOPs, wall-clock training hours, energy (kWh) and cloud rental cost for a full run. |
+| **10 · Quantization Lab** | FP32 → INT4, plus GPTQ, AWQ and GGUF — exact computed memory per scheme alongside illustrative accuracy/speed trends. |
 
 The **Learning Mode** toggle (Simple / Engineer / Research) re-writes every explanation in the app
 at the reader's chosen depth.
@@ -54,8 +59,11 @@ reusable. Nothing is hardcoded; every figure derives from the model dimensions.
 | [`flops.ts`](src/core/flops.ts) | Forward/backward FLOPs (the 6N rule) and training-time estimates. |
 | [`transformerBlocks.ts`](src/core/transformerBlocks.ts) | Per-block decomposition used by the visualizer. |
 | [`models.ts`](src/core/models.ts) | Curated presets (GPT-2 → LLaMA-2 70B) from published configs. |
-| [`gpus.ts`](src/core/gpus.ts) | GPU database (memory, bandwidth, TFLOPs, cost). |
+| [`gpus.ts`](src/core/gpus.ts) | GPU database (memory, bandwidth, TFLOPs, TDP, cost). |
 | [`precision.ts`](src/core/precision.ts) | Bytes-per-element for every numeric format. |
+| [`fineTuneMethods.ts`](src/core/fineTuneMethods.ts) | Qualitative profiles (accuracy/complexity/speed) for all 7 fine-tuning strategies. |
+| [`gpuEstimator.ts`](src/core/gpuEstimator.ts) | Max-batch / max-context binary search and roofline inference-throughput model. |
+| [`quantization.ts`](src/core/quantization.ts) | FP32→INT4 plus GPTQ/AWQ/GGUF scheme catalog. |
 
 ### Key formulas
 
@@ -84,7 +92,12 @@ total = weights + gradients + optimizer + activations + overhead
 AdamW mixed-precision costs **12 bytes per trainable parameter** (two fp32 moments + fp32 master) —
 which is why freezing the base weights with LoRA is such a large win.
 
-_Validated:_ the engine reproduces LLaMA-2 7B at **6.74B** parameters and GPT-2 small at ~124M
+**Inference throughput** uses a roofline model — memory-bandwidth-bound at small batch (tokens/sec
+∝ bandwidth / model size), compute-bound once batch grows enough to saturate FLOPs; the estimate
+is the smaller (limiting) of the two.
+
+_Validated:_ the engine reproduces LLaMA-2 7B at **6.74B** parameters and GPT-2 small at ~124M,
+plus FLOPs/GPU-fit/quantization invariants — 19 tests total
 (see [`src/core/__tests__`](src/core/__tests__)).
 
 ## 🛠 Tech stack
@@ -120,15 +133,14 @@ src/
 │   ├── common/            # GlassCard, StatTile, InfoTip, LearningText, ModelPicker …
 │   ├── layout/            # AppShell, Sidebar, TopBar, LearningModeToggle
 │   └── lora/              # LoRA matrix diagram
-└── pages/                 # HomePage + the three flagship module pages
+└── pages/                 # HomePage + the eight live module pages
 ```
 
 ## 🗺 Roadmap
 
-The nav lists every planned module (Parameter Explorer, Fine-Tuning Compare, GPU Estimator, FLOPs
-& Cost, Quantization Lab, Training Timeline, Merge-LoRA, Playground, Attention Visualizer, Live
-Sandbox, Model Database). Each is a thin UI layer over the existing core — the estimator functions
-already exist in `src/core`.
+Still on the nav as placeholders: Training Timeline, Merge-LoRA Simulator, Playground, Attention
+Visualizer, Live Sandbox, and the (backend-requiring) Model Database. Each is a thin UI layer over
+the existing core — most of the estimator math they'd need already exists in `src/core`.
 
 ## 📄 License
 
