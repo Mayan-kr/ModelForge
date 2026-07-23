@@ -34,7 +34,7 @@ export function TopBar() {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
         <LearningModeToggle />
         <MuiLink
-          href="https://github.com"
+          href="https://github.com/Mayan-kr"
           target="_blank"
           rel="noreferrer"
           sx={{ color: palette.textSecondary, display: 'inline-flex', '&:hover': { color: palette.textPrimary } }}
