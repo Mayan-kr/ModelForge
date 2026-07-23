@@ -166,6 +166,7 @@ function ModuleCard({ item, index }: { item: (typeof NAV_ITEMS)[number]; index: 
 
 export function HomePage() {
   const modules = NAV_ITEMS.filter((i) => i.id !== 'home' && i.description);
+  const liveCount = modules.filter((i) => i.available).length;
   return (
     <Box>
       <Hero />
@@ -175,7 +176,7 @@ export function HomePage() {
           Modules
         </Typography>
         <Typography variant="body2" sx={{ color: palette.textSecondary, mb: 2.5 }}>
-          Three flagship modules are live. The rest share the same calculation core and land next.
+          {liveCount} of {modules.length} modules are live. The rest share the same calculation core and land next.
         </Typography>
         <Grid container spacing={2}>
           {modules.map((item, i) => (

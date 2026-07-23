@@ -292,7 +292,14 @@ export function LoRAPage() {
                   <XAxis dataKey="rank" scale="log" domain={['dataMin', 'dataMax']} type="number" ticks={[1, 8, 32, 128]} stroke={palette.textFaint} fontSize={11} />
                   <YAxis domain={[0, 100]} stroke={palette.textFaint} fontSize={11} />
                   <RTooltip
-                    contentStyle={{ background: 'rgba(20,24,34,0.96)', border: `1px solid ${palette.border}`, borderRadius: 10 }}
+                    contentStyle={{
+                      background: 'rgba(20,24,34,0.96)',
+                      border: `1px solid ${palette.border}`,
+                      borderRadius: 10,
+                      color: palette.textPrimary,
+                    }}
+                    itemStyle={{ color: palette.textPrimary }}
+                    labelStyle={{ color: palette.textSecondary }}
                     labelFormatter={(l) => `rank ${l}`}
                     formatter={(v) => [`${v}%`, 'accuracy']}
                   />

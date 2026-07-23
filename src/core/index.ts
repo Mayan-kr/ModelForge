@@ -12,3 +12,5 @@ export * from './quantization';
 export * from './models';
 export * from './gpus';
 export * from './format';
+export * from './modelHub';
+export * from './attention';

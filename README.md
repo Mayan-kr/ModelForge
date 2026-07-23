@@ -28,7 +28,7 @@ It's built to answer questions like:
 
 ## ✨ Live modules
 
-This build ships **eight fully-interactive modules** on top of a complete, tested calculation
+This build ships **ten fully-interactive modules** on top of a complete, tested calculation
 engine. The remaining modules are declared in the information architecture and share the same
 core library.
 
@@ -41,7 +41,9 @@ core library.
 | **5 · Memory Calculator** | Decompose VRAM into weights, gradients, optimizer states, activations and KV cache. Toggle precision, optimizer, gradient checkpointing & FlashAttention, and check whether it fits a chosen GPU. |
 | **6 · GPU Estimator** | Sweep the whole GPU database (RTX 3060 → H100 → MI300X) against your scenario: can it train, can it infer, max batch, max context, decode throughput. |
 | **7 · FLOPs & Cost Calculator** | Forward/backward/training FLOPs, wall-clock training hours, energy (kWh) and cloud rental cost for a full run. |
+| **9 · Model Database** | Fetch real architecture metadata for any public model straight from the Hugging Face Hub — no backend, just a browser `fetch()`. Cross-checks this app's computed parameter count against the repo's actual safetensors weights, correcting for non-trainable buffers some checkpoints serialize as if they were parameters. Load any fetched model directly into every other module. |
 | **10 · Quantization Lab** | FP32 → INT4, plus GPTQ, AWQ and GGUF — exact computed memory per scheme alongside illustrative accuracy/speed trends. |
+| **13 · Attention Visualizer** | Hover any token in a live causal-attention heatmap to see its full attention distribution. Patterns are deterministic, illustrative reconstructions of well-documented real head behaviors (attention sinks, induction heads, local windows) — clearly labeled as such, since this app runs no model weights. |
 
 The **Learning Mode** toggle (Simple / Engineer / Research) re-writes every explanation in the app
 at the reader's chosen depth.
@@ -64,6 +66,8 @@ reusable. Nothing is hardcoded; every figure derives from the model dimensions.
 | [`fineTuneMethods.ts`](src/core/fineTuneMethods.ts) | Qualitative profiles (accuracy/complexity/speed) for all 7 fine-tuning strategies. |
 | [`gpuEstimator.ts`](src/core/gpuEstimator.ts) | Max-batch / max-context binary search and roofline inference-throughput model. |
 | [`quantization.ts`](src/core/quantization.ts) | FP32→INT4 plus GPTQ/AWQ/GGUF scheme catalog. |
+| [`modelHub.ts`](src/core/modelHub.ts) | HuggingFace Hub client: fetches `config.json` + repo metadata, normalizes field-name variance across architecture families into `ModelConfig`, and cross-checks against the real safetensors parameter count. |
+| [`attention.ts`](src/core/attention.ts) | Deterministic, illustrative causal-attention pattern generator for the Attention Visualizer. |
 
 ### Key formulas
 
@@ -97,14 +101,19 @@ which is why freezing the base weights with LoRA is such a large win.
 is the smaller (limiting) of the two.
 
 _Validated:_ the engine reproduces LLaMA-2 7B at **6.74B** parameters and GPT-2 small at ~124M,
-plus FLOPs/GPU-fit/quantization invariants — 19 tests total
-(see [`src/core/__tests__`](src/core/__tests__)).
+plus FLOPs/GPU-fit/quantization/attention/model-hub invariants — 31 tests total
+(see [`src/core/__tests__`](src/core/__tests__)). The Model Database's normalizer is tested against
+real `config.json` bodies fetched live from six different HF architecture families, and its
+parameter cross-check has been hand-verified against actual safetensors headers for GPT-2 and
+Pythia down to the exact element.
 
 ## 🛠 Tech stack
 
 **React 18 · TypeScript · Vite · Material UI v6 · Framer Motion · Recharts · Lucide.**
-All estimates are client-side — the app deploys as a static site. A FastAPI/PostgreSQL backend
-(for the live HuggingFace model database and the training sandbox) is planned but not required.
+Everything, including the Model Database's HuggingFace Hub lookups, runs client-side — the app
+deploys as a static site with no backend at all. A FastAPI/PostgreSQL backend (for a cached,
+rate-limit-protected Hub proxy at real scale, and the training sandbox) is a possible future
+addition, not a requirement.
 
 ## 🚀 Getting started
 
@@ -132,15 +141,16 @@ src/
 ├── components/
 │   ├── common/            # GlassCard, StatTile, InfoTip, LearningText, ModelPicker …
 │   ├── layout/            # AppShell, Sidebar, TopBar, LearningModeToggle
-│   └── lora/              # LoRA matrix diagram
-└── pages/                 # HomePage + the eight live module pages
+│   ├── lora/              # LoRA matrix diagram
+│   └── attention/         # Attention heatmap grid
+└── pages/                 # HomePage + the ten live module pages
 ```
 
 ## 🗺 Roadmap
 
-Still on the nav as placeholders: Training Timeline, Merge-LoRA Simulator, Playground, Attention
-Visualizer, Live Sandbox, and the (backend-requiring) Model Database. Each is a thin UI layer over
-the existing core — most of the estimator math they'd need already exists in `src/core`.
+Still on the nav as placeholders: Training Timeline, Merge-LoRA Simulator, Playground, and the
+(genuinely GPU-requiring) Live Sandbox. Each is a thin UI layer over the existing core — most of
+the estimator math they'd need already exists in `src/core`.
 
 ## 📄 License
 

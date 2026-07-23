@@ -13,6 +13,8 @@ import { ComparePage } from '@/pages/ComparePage';
 import { GPUPage } from '@/pages/GPUPage';
 import { FlopsPage } from '@/pages/FlopsPage';
 import { QuantizationPage } from '@/pages/QuantizationPage';
+import { AttentionPage } from '@/pages/AttentionPage';
+import { ModelsPage } from '@/pages/ModelsPage';
 import { ComingSoonPage } from '@/pages/ComingSoonPage';
 import { NAV_ITEMS } from '@/config/navigation';
 
@@ -34,6 +36,8 @@ export default function App() {
                 <Route path="/gpu" element={<GPUPage />} />
                 <Route path="/flops" element={<FlopsPage />} />
                 <Route path="/quantization" element={<QuantizationPage />} />
+                <Route path="/attention" element={<AttentionPage />} />
+                <Route path="/models" element={<ModelsPage />} />
                 {/* Declared-but-not-yet-built modules resolve to a themed placeholder. */}
                 {NAV_ITEMS.filter((i) => !i.available).map((i) => (
                   <Route key={i.id} path={i.path} element={<ComingSoonPage item={i} />} />

@@ -125,7 +125,14 @@ export function ParametersPage() {
                     ))}
                   </Pie>
                   <RTooltip
-                    contentStyle={{ background: 'rgba(20,24,34,0.96)', border: `1px solid ${palette.border}`, borderRadius: 10 }}
+                    contentStyle={{
+                      background: 'rgba(20,24,34,0.96)',
+                      border: `1px solid ${palette.border}`,
+                      borderRadius: 10,
+                      color: palette.textPrimary,
+                    }}
+                    itemStyle={{ color: palette.textPrimary }}
+                    labelStyle={{ color: palette.textSecondary }}
                     formatter={(v: number) => formatCount(v)}
                   />
                 </PieChart>
