@@ -138,9 +138,10 @@ function weightBytesFor(
   totalParams: number,
   trainableParams: number,
 ): { bytes: number; formula: string; detail: string } {
-  // QLoRA freezes the base weights in 4-bit; adapters stay in bf16.
+  // QLoRA freezes the base weights in 4-bit; adapters are new, additional
+  // parameters kept in bf16 — not carved out of the base, so no subtraction.
   if (method === 'qlora') {
-    const baseBytes = (totalParams - trainableParams) * bytesPerParam('int4');
+    const baseBytes = totalParams * bytesPerParam('int4');
     const adapterBytes = trainableParams * bytesPerParam('bf16');
     return {
       bytes: baseBytes + adapterBytes,
@@ -233,8 +234,11 @@ export function computeMemory(input: MemoryInput): MemoryBreakdown {
     // ---- Optimizer states ----------------------------------------------
     const stateBytes = OPTIMIZER_STATE_BYTES[input.optimizer];
     // Mixed precision keeps an FP32 master copy of each trainable weight.
+    // Under QLoRA the *base* is int4, but the trainable adapters are always
+    // bf16 (see weightBytesFor) and so still need a master copy — the check
+    // must key off what the trainable params are stored at, not the base.
     const masterBytes =
-      input.weightPrecision === 'fp16' || input.weightPrecision === 'bf16' ? 4 : 0;
+      input.method === 'qlora' || input.weightPrecision === 'fp16' || input.weightPrecision === 'bf16' ? 4 : 0;
     const optBytes = trainableParams * (stateBytes + masterBytes);
     buckets.push({
       key: 'optimizer',

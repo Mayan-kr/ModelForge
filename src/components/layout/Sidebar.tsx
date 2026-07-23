@@ -1,6 +1,7 @@
-import { Box, Chip, Typography } from '@mui/material';
-import { NavLink } from 'react-router-dom';
+import { Box, Chip, Drawer, Typography } from '@mui/material';
+import { NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useEffect } from 'react';
 import { NAV_ITEMS, type NavItem } from '@/config/navigation';
 import { palette } from '@/theme/theme';
 
@@ -93,20 +94,14 @@ function NavRow({ item }: { item: NavItem }) {
   );
 }
 
-export function Sidebar() {
+/** The actual nav markup, shared between the desktop-permanent and mobile-temporary drawers. */
+function SidebarNav() {
   const home = NAV_ITEMS.find((i) => i.id === 'home')!;
   return (
     <Box
-      component="nav"
       sx={{
         width: SIDEBAR_WIDTH,
-        flexShrink: 0,
-        height: '100vh',
-        position: 'sticky',
-        top: 0,
-        borderRight: `1px solid ${palette.border}`,
-        background: 'rgba(11,14,20,0.72)',
-        backdropFilter: 'blur(18px)',
+        height: '100%',
         display: 'flex',
         flexDirection: 'column',
         overflowY: 'auto',
@@ -141,5 +136,55 @@ export function Sidebar() {
         Client-side estimates · v0.1
       </Typography>
     </Box>
+  );
+}
+
+const sharedPaperSx = {
+  width: SIDEBAR_WIDTH,
+  boxSizing: 'border-box' as const,
+  borderRight: `1px solid ${palette.border}`,
+  background: 'rgba(11,14,20,0.92)',
+  backdropFilter: 'blur(18px)',
+};
+
+// The permanent variant renders in normal document flow (position: relative)
+// by default — pin it to the viewport like the old hand-rolled sidebar did,
+// so it stays put while page content scrolls. The temporary (mobile) variant
+// must keep MUI's own `position: fixed` for its overlay/backdrop behavior,
+// so this override is deliberately NOT shared with it.
+const permanentPaperSx = { ...sharedPaperSx, position: 'sticky' as const, top: 0, height: '100vh' };
+
+/**
+ * Permanent glass sidebar on desktop (≥ md); a swipeable slide-over drawer
+ * below that, opened via the hamburger button in TopBar. Both render the
+ * same nav content so there's one source of truth for the link list.
+ */
+export function Sidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean; onMobileClose: () => void }) {
+  const location = useLocation();
+
+  // Auto-dismiss the mobile drawer whenever a nav link is followed.
+  useEffect(() => {
+    onMobileClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
+  return (
+    <>
+      <Drawer
+        variant="permanent"
+        sx={{ display: { xs: 'none', md: 'block' }, '& .MuiDrawer-paper': permanentPaperSx }}
+      >
+        <SidebarNav />
+      </Drawer>
+      <Drawer
+        variant="temporary"
+        open={mobileOpen}
+        onClose={onMobileClose}
+        ModalProps={{ keepMounted: true }}
+        sx={{ display: { xs: 'block', md: 'none' }, '& .MuiDrawer-paper': sharedPaperSx }}
+      >
+        <SidebarNav />
+      </Drawer>
+    </>
   );
 }

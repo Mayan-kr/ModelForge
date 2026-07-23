@@ -1,13 +1,14 @@
-import { Box, Link as MuiLink, Typography } from '@mui/material';
-import { Github, BookOpen } from 'lucide-react';
+import { Box, IconButton, Link as MuiLink, Typography } from '@mui/material';
+import { Github, BookOpen, Menu } from 'lucide-react';
 import { LearningModeToggle } from './LearningModeToggle';
 import { palette } from '@/theme/theme';
 
 /**
  * Sticky top bar: the global Learning Mode toggle plus quick links. Model
- * selection lives in each page header where it's contextual.
+ * selection lives in each page header where it's contextual. Below the `md`
+ * breakpoint, a hamburger button opens the slide-over nav drawer.
  */
-export function TopBar() {
+export function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
   return (
     <Box
       sx={{
@@ -26,8 +27,16 @@ export function TopBar() {
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <IconButton
+          onClick={onMenuClick}
+          size="small"
+          aria-label="Open navigation menu"
+          sx={{ display: { xs: 'inline-flex', md: 'none' }, color: palette.textSecondary, mr: 0.5 }}
+        >
+          <Menu size={19} />
+        </IconButton>
         <BookOpen size={16} color={palette.textFaint} />
-        <Typography variant="body2" sx={{ color: palette.textSecondary }}>
+        <Typography variant="body2" sx={{ color: palette.textSecondary, display: { xs: 'none', sm: 'inline' } }}>
           Reading level
         </Typography>
       </Box>

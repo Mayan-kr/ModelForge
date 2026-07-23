@@ -31,4 +31,16 @@ describe('FLOPs calculator', () => {
     expect(estimateEnergyKWh(10, h100)).toBeCloseTo((h100.tdpWatts / 1000) * 10, 5);
     expect(estimateCloudCostUSD(10, h100)).toBeCloseTo(10 * h100.usdPerHour, 5);
   });
+
+  it('counts the LM head matmul even when embeddings are tied', () => {
+    // GPT-2 ties its embeddings, so params.total has no separate 'head' entry.
+    // The head still performs a real V×H matmul at runtime; FLOPs must reflect that.
+    const gpt2 = findModel('GPT-2 Small (124M)')!;
+    expect(gpt2.tieEmbeddings).toBe(true);
+    const flops = computeFlops({ config: gpt2, seqLen: 1024, batchSize: 1, datasetTokens: 0, epochs: 0 });
+    const headFlopsPerToken = 2 * gpt2.vocabSize * gpt2.hiddenSize;
+    // matmulFlopsPerToken (2·N) must be at least the head's own contribution.
+    const matmulFlopsPerToken = flops.forwardFlopsPerToken - flops.attentionFlopsPerToken;
+    expect(matmulFlopsPerToken).toBeGreaterThanOrEqual(headFlopsPerToken);
+  });
 });

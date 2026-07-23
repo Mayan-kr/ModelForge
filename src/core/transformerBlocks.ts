@@ -45,6 +45,9 @@ export function buildBlocks(cfg: ModelConfig): TransformerBlock[] {
   const p = computeParams(cfg);
   const normParams = cfg.normKind === 'rmsnorm' ? h : 2 * h;
   const ffnMatrices = cfg.ffnKind === 'swiglu' ? 3 : 2;
+  const biasesEnabled = cfg.useBias ? 1 : 0;
+  const attnBias = biasesEnabled * (h + dKV + dKV + h);
+  const mlpBias = biasesEnabled * (cfg.ffnKind === 'swiglu' ? 2 * dff + h : dff + h);
 
   const blocks: TransformerBlock[] = [];
 
@@ -125,8 +128,8 @@ export function buildBlocks(cfg: ModelConfig): TransformerBlock[] {
     perLayer: true,
     inputShape: '[B, S, H]',
     outputShape: '[B, S, H]',
-    params: L * (h * h + 2 * h * dKV + h * h),
-    paramsFormula: 'L · (2H² + 2·H·d_kv)',
+    params: L * (h * h + 2 * h * dKV + h * h + attnBias),
+    paramsFormula: `L · (2H² + 2·H·d_kv${cfg.useBias ? ' + biases' : ''})`,
     // 2·(matmul params) per token + attention score/aggregate term (~4·S·H).
     flopsPerToken: 2 * (h * h + 2 * h * dKV + h * h) + 4 * cfg.hiddenSize * cfg.maxContext,
     purpose: {
@@ -177,8 +180,8 @@ export function buildBlocks(cfg: ModelConfig): TransformerBlock[] {
     perLayer: true,
     inputShape: '[B, S, H]',
     outputShape: '[B, S, H]',
-    params: L * ffnMatrices * h * dff,
-    paramsFormula: `L · ${ffnMatrices}·H·d_ff`,
+    params: L * (ffnMatrices * h * dff + mlpBias),
+    paramsFormula: `L · (${ffnMatrices}·H·d_ff${cfg.useBias ? ' + biases' : ''})`,
     flopsPerToken: 2 * ffnMatrices * h * dff,
     purpose: {
       simple: 'Each token is passed through a small neural net that transforms it independently.',

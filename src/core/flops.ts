@@ -49,9 +49,13 @@ export function computeFlops(input: FlopsInput): FlopsBreakdown {
   const { config: cfg, seqLen: s, batchSize: b, datasetTokens, epochs } = input;
   const params = computeParams(cfg);
 
-  // Exclude the embedding lookup (a gather, not a matmul). If embeddings are
-  // untied, the output head *is* a matmul and stays counted.
-  const matmulParams = params.total - params.byGroup.embedding - params.byGroup.position;
+  // The head/output projection always performs a real h→V matmul at runtime,
+  // whether or not its weights are tied to the input embedding — tying only
+  // affects storage, not compute. Summing attention+mlp+head directly (rather
+  // than subtracting embedding/position from the total) avoids silently
+  // dropping the head's FLOPs for tied-embedding models (GPT-2, SmolLM2,
+  // Gemma, Qwen2, ...), which was undercounting forward FLOPs by up to ~30%.
+  const matmulParams = params.byGroup.attention + params.byGroup.mlp + cfg.vocabSize * cfg.hiddenSize;
 
   const matmulFlopsPerToken = 2 * matmulParams;
 
